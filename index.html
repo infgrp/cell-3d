@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102a3d">
+<title>세포 3D 실험실 — 동물세포와 식물세포의 소기관</title>
+<meta name="description" content="동물세포와 식물세포를 3차원으로 잘라 보고, 소기관을 누르면 크게 확대하여 구조와 기능을 살펴보는 고등학교 생명과학 실험실">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦠</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js"></script>
+<style>
+:root { --bg1: #1f4a5e; --bg2: #0b1824; --panel: rgba(13, 28, 40, 0.88); --line: rgba(150, 220, 230, 0.22);
+  --ink: #eef6f8; --sub: #a8bec6; --dim: #7d95a0; --acc: #7fe0c4; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg2); color: var(--ink); font-family: "Noto Sans KR", system-ui, sans-serif; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.top { height: 56px; display: flex; align-items: center; gap: 18px; padding: 0 16px; background: linear-gradient(90deg, #0f2737, #14344a); border-bottom: 1px solid var(--line); }
+.top h1 { margin: 0; font-size: 19px; white-space: nowrap; }
+.top h1 small { font-weight: 400; color: var(--sub); font-size: 12px; margin-left: 6px; }
+#tabs { display: flex; gap: 6px; }
+#tabs button { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.04); font-size: 14px; white-space: nowrap; }
+#tabs button.on { background: var(--acc); color: #06221b; border-color: transparent; font-weight: 700; }
+main { position: absolute; top: 56px; left: 0; right: 0; bottom: 0; display: flex; }
+#stage { position: relative; flex: 1; min-width: 0; background: radial-gradient(ellipse at 50% 42%, var(--bg1) 0%, #143247 48%, var(--bg2) 100%); }
+#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+#tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tag { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 8px; font-size: 13px; white-space: nowrap;
+  background: rgba(6, 18, 28, .74); border: 1px solid rgba(255,255,255,.18); color: #fff; }
+.tag.big { font-size: 15px; font-weight: 700; padding: 4px 10px; }
+.tag.dim { background: rgba(6,18,28,.55); color: var(--sub); }
+#tip { position: absolute; pointer-events: none; padding: 6px 11px; border-radius: 10px; font-size: 14px; font-weight: 700;
+  background: rgba(6,18,28,.9); border: 1px solid var(--line); opacity: 0; transition: opacity .12s; white-space: nowrap; }
+#back { position: absolute; left: 14px; top: 14px; display: none; padding: 9px 16px; border-radius: 999px; border: 0;
+  background: var(--acc); color: #06221b; font-weight: 700; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+#fade { position: absolute; inset: 0; background: #0b1824; opacity: 0; pointer-events: none; transition: opacity .35s; }
+.hint { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; font-size: 12px; color: var(--dim); pointer-events: none; }
+#panel { width: 390px; flex: none; overflow-y: auto; padding: 12px; background: #0c1c28; border-left: 1px solid var(--line); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px; margin-bottom: 10px; }
+.card h2 { margin: 0 0 4px; font-size: 20px; display: flex; align-items: center; gap: 9px; }
+.card h2 i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.card h3 { margin: 0 0 8px; font-size: 14px; color: var(--acc); }
+.card p { margin: 6px 0; font-size: 14px; line-height: 1.65; color: var(--sub); }
+.card p b, .card li b, .card td b { color: var(--ink); }
+.card ul { margin: 6px 0; padding-left: 18px; font-size: 14px; line-height: 1.65; color: var(--sub); }
+.orgs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.orgs button { display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: 10px; border: 1px solid var(--line);
+  background: rgba(255,255,255,.04); font-size: 13.5px; text-align: left; }
+.orgs button:hover { background: rgba(127,224,196,.12); }
+.orgs i { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.chips span { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); background: rgba(255,255,255,.05); }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--sub); }
+table.cmp th, table.cmp td { border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left; }
+table.cmp th { color: var(--ink); font-weight: 500; }
+.opts { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.opts button { padding: 6px 11px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.05); font-size: 13px; }
+.opts button.on { background: rgba(127,224,196,.2); border-color: var(--acc); }
+#sel { font-size: 14px; line-height: 1.65; color: var(--sub); }
+#sel b { color: var(--ink); }
+@media (max-width: 860px) {
+  main { flex-direction: column; } #stage { flex: none; height: 58vh; }
+  #panel { width: 100%; flex: 1; border-left: 0; border-top: 1px solid var(--line); }
+  .top h1 small { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>🦠 세포 실험실<small>고등학교 생명과학</small></h1>
+  <nav id="tabs" aria-label="세포 고르기"></nav>
+</header>
+<main>
+  <section id="stage" aria-label="3차원 세포 장면">
+    <canvas id="c" aria-label="세포의 3차원 모형. 드래그하여 돌리고 휠로 확대하며, 소기관을 누르면 크게 확대합니다."></canvas>
+    <div id="tags" aria-hidden="true"></div>
+    <div id="tip"></div>
+    <button id="back" type="button">← 세포로 돌아가기</button>
+    <div id="fade"></div>
+    <p class="hint" id="hint">소기관에 마우스를 올리면 이름이 보이고, 누르면 크게 확대합니다 · 드래그: 회전 · 휠: 확대</p>
+  </section>
+  <aside id="panel" aria-label="설명"></aside>
+</main>
+
+<script>
+"use strict";
+const B = BABYLON, V = B.Vector3, C3 = B.Color3;
+const $ = (id) => document.getElementById(id);
+const canvas = $("c");
+const engine = new B.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, antialias: true });
+engine.setHardwareScalingLevel(1 / Math.min(2, Math.max(devicePixelRatio || 1, 1.25)));
+const scene = new B.Scene(engine);
+scene.clearColor = new B.Color4(0, 0, 0, 0);
+const camera = new B.ArcRotateCamera("cam", -Math.PI / 2, 1.2, 26, V.Zero(), scene);
+camera.attachControl(canvas, true);
+camera.wheelPrecision = 25; camera.lowerRadiusLimit = 2; camera.upperRadiusLimit = 70; camera.panningSensibility = 400; camera.minZ = 0.05;
+const hemi = new B.HemisphericLight("h", new V(0.2, 1, -0.4), scene); hemi.intensity = 0.85; hemi.groundColor = C3.FromHexString("#3a5468");
+const sun = new B.DirectionalLight("sun", new V(0.4, -0.6, 1), scene); sun.intensity = 0.75;
+const hl = new B.HighlightLayer("hl", scene, { mainTextureRatio: 0.6 }); hl.innerGlow = false; hl.outerGlow = true; hl.blurHorizontalSize = 0.8; hl.blurVerticalSize = 0.8;
+
+// ───────── 공용 도구 ─────────
+const mats = {};
+function M(hex, o = {}) {
+  const a = o.a ?? 1, e = o.e ?? 0.18, s = o.s ?? 0.3, k = [hex, a, e, s].join("|");
+  if (mats[k]) return mats[k];
+  const m = new B.StandardMaterial("m" + k, scene), c = C3.FromHexString(hex);
+  m.diffuseColor = c; m.emissiveColor = c.scale(e); m.specularColor = new C3(s, s, s); m.specularPower = 32;
+  if (a < 1) { m.alpha = a; m.backFaceCulling = false; m.separateCullingPass = true; }
+  return (mats[k] = m);
+}
+const WHITE_TI = (() => { const m = new B.StandardMaterial("ti", scene); m.diffuseColor = new C3(1, 1, 1); m.emissiveColor = new C3(0.12, 0.12, 0.12); m.specularColor = new C3(0.25, 0.25, 0.25); return m; })();
+let ROOT = null;
+const own = (m) => { m.parent = ROOT; return m; };
+const UP = V.Up();
+const hexRGB = (h) => { const c = C3.FromHexString(h); return [c.r, c.g, c.b]; };
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const rr = (a, b) => a + (b - a) * rnd();
+function alignQ(dir, q = new B.Quaternion()) {
+  const d = dir.normalizeToNew();
+  if (V.Dot(UP, d) < -0.9999) return B.Quaternion.RotationAxisToRef(V.Right(), Math.PI, q);
+  B.Quaternion.FromUnitVectorsToRef(UP, d, q); return q;
+}
+function randDir() { const z = rr(-1, 1), a = rr(0, 2 * Math.PI), r = Math.sqrt(1 - z * z); return new V(r * Math.cos(a), r * Math.sin(a), z); }
+class TI {
+  constructor(mesh, max) {
+    this.m = mesh; this.max = max; this.mat = new Float32Array(max * 16); this.col = new Float32Array(max * 4).fill(1); this.n = 0;
+    mesh.material = WHITE_TI; mesh.alwaysSelectAsActiveMesh = true;
+    mesh.thinInstanceSetBuffer("matrix", this.mat, 16, false); mesh.thinInstanceSetBuffer("color", this.col, 4, false);
+    this.q = new B.Quaternion(); this.Mx = new B.Matrix(); this.sc = new V(); own(mesh);
+  }
+  add(p, dir, sx, sy, sz, rgb) {
+    if (this.n >= this.max) return; alignQ(dir, this.q); this.sc.set(sx, sy, sz);
+    B.Matrix.ComposeToRef(this.sc, this.q, p, this.Mx); this.Mx.copyToArray(this.mat, this.n * 16);
+    const o = this.n * 4; this.col[o] = rgb[0]; this.col[o + 1] = rgb[1]; this.col[o + 2] = rgb[2]; this.col[o + 3] = 1; this.n++;
+  }
+  ball(p, r, rgb) { this.add(p, UP, 2 * r, 2 * r, 2 * r, rgb); }
+  seg(a, b, r, rgb) { const d = b.subtract(a); this.add(a.add(b).scale(0.5), d, 2 * r, d.length(), 2 * r, rgb); }
+  done() { this.mat.fill(0, this.n * 16); this.m.thinInstanceBufferUpdated("matrix"); this.m.thinInstanceBufferUpdated("color"); return this.m; }
+}
+const tiBall = (max, seg = 8) => new TI(B.MeshBuilder.CreateSphere("tb", { diameter: 1, segments: seg }, scene), max);
+const tiCyl = (max) => new TI(B.MeshBuilder.CreateCylinder("tc", { height: 1, diameter: 1, tessellation: 10 }, scene), max);
+const tiTorus = (max) => new TI(B.MeshBuilder.CreateTorus("tt", { diameter: 1, thickness: 0.32, tessellation: 18 }, scene), max);
+function sph(p, r, mat, seg = 24) { const m = B.MeshBuilder.CreateSphere("s", { diameter: 2 * r, segments: seg }, scene); m.position.copyFrom(p); m.material = mat; return own(m); }
+function ell(p, sx, sy, sz, mat, seg = 24) { const m = sph(p, 0.5, mat, seg); m.scaling.set(sx, sy, sz); return m; }
+function tube(pts, r, mat, tess = 10) { const m = B.MeshBuilder.CreateTube("t", { path: pts, radius: r, tessellation: tess, cap: B.Mesh.CAP_ALL }, scene); m.material = mat; return own(m); }
+function cyl(a, b, r, mat, tess = 14) { const d = b.subtract(a); const m = B.MeshBuilder.CreateCylinder("c", { height: d.length(), diameter: 2 * r, tessellation: tess }, scene);
+  m.position = a.add(b).scale(0.5); m.rotationQuaternion = alignQ(d); m.material = mat; return own(m); }
+function wobble(mesh, amp, fx = 2.3, fy = 1.7, fz = 2.9) {   // 구를 울퉁불퉁하게
+  const pos = mesh.getVerticesData(B.VertexBuffer.PositionKind);
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i], y = pos[i + 1], z = pos[i + 2], L = Math.hypot(x, y, z) || 1, nx = x / L, ny = y / L, nz = z / L;
+    const k = 1 + amp * (Math.sin(fx * nx * 3 + 1.3) * Math.sin(fy * ny * 3 + 0.4) + 0.6 * Math.sin(fz * nz * 3 + 2.1));
+    pos[i] = x * k; pos[i + 1] = y * k; pos[i + 2] = z * k;
+  }
+  mesh.updateVerticesData(B.VertexBuffer.PositionKind, pos);
+  const nrm = []; B.VertexData.ComputeNormals(pos, mesh.getIndices(), nrm); mesh.updateVerticesData(B.VertexBuffer.NormalKind, nrm);
+  return mesh;
+}
+function smoothPath(ctrl, n = 12) { const c = B.Curve3.CreateCatmullRomSpline(ctrl, n, false); return c.getPoints(); }
+// 앞쪽 절반(z < cz)을 잘라 속을 보이게 한다
+const CLIP = new B.Plane(0, 0, -1, 0);
+function clipFront(mesh) {
+  mesh.onBeforeRenderObservable.add(() => { scene.clipPlane = CLIP; });
+  mesh.onAfterRenderObservable.add(() => { scene.clipPlane = null; });
+  mesh.metadata = Object.assign(mesh.metadata || {}, { clip: true });
+  return mesh;
+}
+// 이름표
+const tagLayer = $("tags"); let tags = [];
+function tag(html, pos, cls = "") { const el = document.createElement("div"); el.className = "tag " + cls; el.innerHTML = html; tagLayer.appendChild(el); const t = { el, pos }; tags.push(t); return t; }
+function clearTags() { tags.forEach((t) => t.el.remove()); tags = []; }
+function placeTags() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, tm = scene.getTransformMatrix(), vp = camera.viewport.toGlobal(w, h);
+  for (const t of tags) {
+    const p = typeof t.pos === "function" ? t.pos() : t.pos;
+    if (!p) { t.el.style.display = "none"; continue; }
+    const s = V.Project(p, B.Matrix.IdentityReadOnly, tm, vp);
+    if (s.z < 0 || s.z > 1) { t.el.style.display = "none"; continue; }
+    t.el.style.display = ""; t.el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%)`;
+  }
+}
+let camTw = null;
+function camTo(target, radius, alpha, beta, ms = 900) { camTw = { t: 0, d: ms / 1000, f: { tg: camera.target.clone(), r: camera.radius, a: camera.alpha, b: camera.beta }, to: { tg: target.clone(), r: radius, a: alpha ?? camera.alpha, b: beta ?? camera.beta } };
+  return new Promise((res) => (camTw.res = res)); }
+function stepCam(dt) {
+  if (!camTw) return; camTw.t += dt; const k = smooth(0, 1, camTw.t / camTw.d), f = camTw.f, o = camTw.to;
+  camera.target = V.Lerp(f.tg, o.tg, k); camera.radius = lerp(f.r, o.r, k); camera.alpha = lerp(f.a, o.a, k); camera.beta = lerp(f.b, o.b, k);
+  if (camTw.t >= camTw.d) { const r = camTw.res; camTw = null; r && r(); }
+}
+
+// ═════════════════════════ 소기관 정보 ═════════════════════════
+const ORG = {
+  membrane: { n: "세포막", c: "#ff9ec4", mem: "인지질 2중층", dna: false, cells: "동물 · 식물",
+    s: "인지질 2중층에 여러 가지 막단백질이 박혀 있는 구조. 인지질은 친수성 머리를 바깥(물 쪽)으로, 소수성 꼬리를 안쪽으로 향한다. 인지질과 단백질이 움직일 수 있어 <b>유동 모자이크 모델</b>이라 한다.",
+    f: "세포 안팎을 구분하고, 물질의 출입을 조절한다(<b>선택적 투과성</b>). 막단백질은 물질 수송, 신호 수용, 세포 인식에 관여한다." },
+  nucleus: { n: "핵", c: "#8c7bff", mem: "2중막 (핵막)", dna: true, cells: "동물 · 식물",
+    s: "2중막인 <b>핵막</b>으로 싸여 있고, 핵막에는 물질이 드나드는 <b>핵공</b>이 있다. 안에는 DNA와 단백질(히스톤)로 된 <b>염색질</b>과 리보솜 RNA를 만드는 <b>인</b>이 있다.",
+    f: "유전 물질(DNA)을 저장하고, 유전자 발현을 조절하여 세포의 생명 활동을 조절한다. 전사로 만들어진 mRNA는 핵공을 지나 세포질로 나간다." },
+  ribosome: { n: "리보솜", c: "#f3efff", mem: "막 없음", dna: false, cells: "동물 · 식물 (원핵세포에도)",
+    s: "rRNA와 단백질로 이루어진 큰 소단위체와 작은 소단위체로 구성된다. 세포질에 떠 있거나 거친면 소포체에 붙어 있다.",
+    f: "mRNA의 유전 정보에 따라 아미노산을 연결하여 <b>단백질을 합성</b>한다(번역)." },
+  rer: { n: "거친면 소포체", c: "#4fa8ff", mem: "단일막", dna: false, cells: "동물 · 식물",
+    s: "납작한 주머니가 겹겹이 이어진 막 구조로 핵막과 연결되어 있다. 표면에 <b>리보솜이 붙어 있어</b> 거칠게 보인다.",
+    f: "붙어 있는 리보솜이 만든 단백질을 소포체 안(내강)으로 받아 가공하고, 수송 소낭에 담아 <b>골지체로 운반</b>한다." },
+  ser: { n: "매끈면 소포체", c: "#7fd8ff", mem: "단일막", dna: false, cells: "동물 · 식물",
+    s: "리보솜이 붙어 있지 않은 관 모양의 막 구조로, 그물처럼 얽혀 있다.",
+    f: "<b>지질(인지질, 스테로이드) 합성</b>, 간세포에서 약물·독소의 해독, 근육 세포에서 Ca²⁺ 저장 등을 한다." },
+  golgi: { n: "골지체", c: "#ffd34d", mem: "단일막", dna: false, cells: "동물 · 식물",
+    s: "납작한 주머니(시스터나)가 여러 겹 포개진 구조. 소포체 쪽이 <b>시스면</b>, 세포막 쪽이 <b>트랜스면</b>이다.",
+    f: "소포체에서 온 단백질과 지질을 <b>가공·분류·포장</b>하여 분비 소낭에 담아 세포 밖으로 내보내거나 다른 곳으로 보낸다. 리소좀을 만든다." },
+  mito: { n: "미토콘드리아", c: "#ff7f50", mem: "2중막", dna: true, cells: "동물 · 식물",
+    s: "바깥막(외막)은 매끈하고 안쪽막(내막)은 안으로 주름져 <b>크리스타</b>를 이룬다. 내막 안쪽의 액체 부분을 <b>기질</b>이라 하며, 자체 <b>DNA와 리보솜</b>이 있다.",
+    f: "<b>세포 호흡</b>으로 포도당 등 유기물을 분해하여 생명 활동에 필요한 에너지를 <b>ATP</b>로 저장한다. 크리스타는 내막의 표면적을 넓힌다." },
+  lyso: { n: "리소좀", c: "#d17bff", mem: "단일막", dna: false, cells: "주로 동물",
+    s: "골지체에서 떨어져 나온 작은 주머니로, 여러 가지 <b>가수 분해 효소</b>가 들어 있다. 안은 산성(pH 약 5)으로 유지된다.",
+    f: "세포 안으로 들어온 물질이나 낡은 소기관을 분해한다(<b>세포내 소화</b>, 자가 포식)." },
+  centro: { n: "중심체", c: "#fff07a", mem: "막 없음", dna: false, cells: "동물 (대부분의 식물세포에는 없음)",
+    s: "<b>중심립</b> 2개가 서로 직각으로 배열된 구조. 중심립은 미세소관 3개씩 9묶음(9×3)으로 된 원통이다.",
+    f: "세포 분열 때 양극으로 이동하여 <b>방추사(미세소관)</b>를 만들고 염색체의 이동을 돕는다. 섬모와 편모의 형성에도 관여한다." },
+  cyto: { n: "세포골격", c: "#e8f4ff", mem: "막 없음", dna: false, cells: "동물 · 식물",
+    s: "세포질에 그물처럼 퍼져 있는 단백질 섬유. 굵은 순서로 <b>미세소관</b>(튜불린), <b>중간 섬유</b>, <b>미세 섬유</b>(액틴)가 있다.",
+    f: "세포의 모양을 유지하고, 소기관과 소낭의 이동 통로가 되며, 세포 분열과 세포 운동에 관여한다." },
+  chloro: { n: "엽록체", c: "#46c35a", mem: "2중막", dna: true, cells: "식물 (광합성 세포)",
+    s: "2중막 안에 납작한 주머니인 <b>틸라코이드</b>가 동전처럼 쌓인 <b>그라나</b>가 있고, 그 사이를 채운 액체 부분을 <b>스트로마</b>라 한다. 틸라코이드 막에 엽록소가 있으며, 자체 <b>DNA와 리보솜</b>이 있다.",
+    f: "<b>광합성</b>으로 빛에너지를 화학 에너지로 바꾸어 이산화 탄소와 물로 포도당을 합성한다. 틸라코이드에서 명반응, 스트로마에서 탄소 고정(캘빈 회로)이 일어난다." },
+  vacuole: { n: "액포", c: "#79c7ff", mem: "단일막 (액포막)", dna: false, cells: "식물에서 크게 발달 (동물은 작음)",
+    s: "단일막(액포막)으로 둘러싸인 주머니로, 안에는 물, 무기 염류, 당, 색소(안토사이아닌), 노폐물 등이 녹은 <b>세포액</b>이 있다. 성숙한 식물세포에서는 세포 부피의 대부분을 차지한다.",
+    f: "물과 여러 물질을 저장하고, 삼투로 물을 흡수하여 <b>팽압</b>을 유지해 식물체를 지탱한다. 꽃잎의 색을 나타내기도 한다." },
+  wall: { n: "세포벽", c: "#a5d66b", mem: "막 아님 (셀룰로스 섬유)", dna: false, cells: "식물 (세균·균류에도)",
+    s: "세포막 바깥을 둘러싼 단단한 벽으로, 식물에서는 <b>셀룰로스</b> 섬유가 그물처럼 엮여 있다. 이웃 세포와는 <b>원형질 연락사</b>로 통한다.",
+    f: "세포를 보호하고 모양을 유지하며, 팽압을 견뎌 세포가 터지지 않게 한다. 물질을 거의 다 통과시킨다(<b>전투과성</b>)." },
+};
+const ANIMAL = ["membrane", "nucleus", "ribosome", "rer", "ser", "golgi", "mito", "lyso", "centro", "cyto"];
+const PLANT = ["wall", "membrane", "nucleus", "chloro", "vacuole", "ribosome", "rer", "ser", "golgi", "mito"];
+const orgMeshes = {};   // 소기관 이름 → 메시들 (빛 테두리용)
+function reg(key, mesh) { mesh.metadata = Object.assign(mesh.metadata || {}, { org: key }); (orgMeshes[key] = orgMeshes[key] || []).push(mesh); return mesh; }
+
+// ═════════════════════════ 세포 만들기 ═════════════════════════
+function nucleusAt(c, r) {
+  const outer = reg("nucleus", sph(c, r, M("#8c7bff", { a: 0.55, e: 0.25 }), 40));
+  const nu = reg("nucleus", sph(c.add(new V(0.3 * r, 0.25 * r, 0.1 * r)), 0.36 * r, M("#4b3bbf", { e: 0.25 }), 24));
+  const pores = tiTorus(70); for (let i = 0; i < 70; i++) { const d = randDir(); pores.add(c.add(d.scale(r * 1.005)), d, 0.32, 0.32, 0.32, hexRGB("#d6cfff")); } reg("nucleus", pores.done());
+  for (let k = 0; k < 5; k++) { const pts = []; let p = c.add(randDir().scale(r * 0.4)); for (let j = 0; j < 7; j++) { pts.push(p); p = p.add(randDir().scale(r * 0.3)); if (p.subtract(c).length() > r * 0.8) p = c.add(p.subtract(c).normalize().scale(r * 0.6)); }
+    reg("nucleus", tube(smoothPath(pts, 6), 0.05 * r, M("#e07bd8", { e: 0.3 }), 6)); }
+  return outer;
+}
+function erSheets(c, radii, a0, a1, e0, e1, nRibo, key = "rer") {
+  const ribo = key === "rer" ? tiBall(nRibo) : null, R = hexRGB("#f3efff");
+  radii.forEach((r, k) => {
+    const paths = [];
+    for (let i = 0; i <= 18; i++) { const el = lerp(e0, e1, i / 18), row = [];
+      for (let j = 0; j <= 26; j++) { const az = lerp(a0, a1, j / 26), w = r * (1 + 0.05 * Math.sin(j * 0.9 + k) * Math.sin(i * 1.1 + k * 2));
+        row.push(c.add(new V(w * Math.cos(el) * Math.cos(az), w * Math.sin(el), w * Math.cos(el) * Math.sin(az)))); }
+      paths.push(row); }
+    const rb = B.MeshBuilder.CreateRibbon("er", { pathArray: paths, sideOrientation: B.Mesh.DOUBLESIDE }, scene);
+    rb.material = M(key === "rer" ? "#4fa8ff" : "#7fd8ff", { a: 0.85, e: 0.25 }); own(rb); reg(key, rb);
+    if (ribo) for (let n = 0; n < nRibo / radii.length; n++) { const i = Math.floor(rnd() * 19), j = Math.floor(rnd() * 27), p = paths[i][j], nn = p.subtract(c).normalize(); ribo.ball(p.add(nn.scale(rnd() < 0.5 ? 0.09 : -0.09)), 0.07, R); }
+  });
+  if (ribo) reg("rer", ribo.done());
+}
+function golgiAt(c, dir, s = 1) {
+  const n = dir.normalize(), q = alignQ(n), cols = ["#ffe07a", "#ffd34d", "#ffc94a", "#ffbf47", "#ffb244", "#ffa63f"];
+  for (let k = 0; k < 6; k++) {
+    const m = ell(V.Zero(), (2.4 - 0.12 * Math.abs(k - 2.5)) * s, 0.16 * s, 1.4 * s, M(cols[k], { e: 0.25 }));
+    m.rotationQuaternion = q.clone(); m.position = c.add(n.scale((k - 2.5) * 0.32 * s)); reg("golgi", m);
+    const bend = B.Quaternion.RotationAxis(new V(0, 0, 1), 0.0); m.rotationQuaternion.multiplyInPlace(bend);
+  }
+  const ves = tiBall(14); for (let i = 0; i < 14; i++) { const d = randDir(); d.addInPlace(n.scale(1.5)); ves.ball(c.add(randDir().scale(1.4 * s)).add(n.scale(rr(0.6, 1.4) * s)), 0.16 * s, hexRGB("#ffe48a")); } reg("golgi", ves.done());
+}
+function mitoAt(p, dir, len = 1.7, r = 0.38) {
+  const m = B.MeshBuilder.CreateCapsule("mi", { height: len, radius: r, tessellation: 16, subdivisions: 4 }, scene);
+  m.material = M("#ff7f50", { e: 0.25 }); m.position.copyFrom(p); m.rotationQuaternion = alignQ(dir); own(m); reg("mito", m);
+  // 크리스타 무늬(띠)
+  for (let k = -2; k <= 2; k++) { const t = B.MeshBuilder.CreateTorus("cr", { diameter: 2 * r * 1.01, thickness: 0.045, tessellation: 20 }, scene);
+    t.material = M("#ffb08a", { e: 0.35 }); t.parent = m; t.position.y = (k * len) / 6.5; t.rotation.z = 0.25 * (k % 2 ? 1 : -1); reg("mito", t); }
+}
+function centroAt(p, s = 1) {
+  for (const [d, off] of [[new V(0, 1, 0), new V(0, 0, 0)], [new V(1, 0, 0), new V(0.45 * s, 0.25 * s, 0)]]) {
+    const c = B.MeshBuilder.CreateCylinder("ce", { height: 0.55 * s, diameter: 0.28 * s, tessellation: 9 }, scene);
+    c.material = M("#fff07a", { e: 0.4 }); c.position = p.add(off); c.rotationQuaternion = alignQ(d); own(c); reg("centro", c);
+  }
+}
+function cytoAt(from, R, n, inside) {
+  for (let i = 0; i < n; i++) { const d = randDir(); const pts = [from]; for (let k = 1; k <= 4; k++) { const q = from.add(d.scale((R * k) / 4)).add(randDir().scale(0.25)); pts.push(inside(q)); }
+    const t = tube(smoothPath(pts, 4), 0.025, M("#e8f4ff", { a: 0.45, e: 0.5 }), 5); reg("cyto", t); }
+}
+function freeRibo(n, inside) { const t = tiBall(n); const R = hexRGB("#f3efff"); let k = 0; while (t.n < n && k++ < n * 20) { const p = inside(); if (p) t.ball(p, 0.07, R); } reg("ribosome", t.done()); }
+
+function far(L, key, p, from, dy) {   // 앞쪽(z>0)에서 핵과 가장 먼 것에 이름표
+  const d = p.subtract(from).length();
+  if (!L["_" + key] || d > L["_" + key]) { L["_" + key] = d; L[key] = p.add(new V(0, dy, 0)); }
+}
+function buildAnimal() {
+  seed = 11;
+  const R = 7;
+  const mem = B.MeshBuilder.CreateSphere("mem", { diameter: 2 * R, segments: 64, updatable: true }, scene); wobble(mem, 0.035);
+  mem.material = M("#ff9ec4", { a: 0.28, e: 0.3 }); own(mem); clipFront(mem); reg("membrane", mem);
+  const rim = B.MeshBuilder.CreateTorus("rim", { diameter: 2 * R * 0.995, thickness: 0.09, tessellation: 96 }, scene); rim.rotation.x = Math.PI / 2; rim.material = M("#ff9ec4", { e: 0.5 }); own(rim); reg("membrane", rim);
+  const N0 = new V(-1.4, 0.5, 1.0), NR = 2.3;
+  nucleusAt(N0, NR);
+  erSheets(N0, [2.8, 3.15, 3.5, 3.85], -1.0, 1.0, -0.75, 0.75, 360, "rer");
+  // 매끈면 소포체: 거친면 끝에서 이어지는 관
+  for (let i = 0; i < 9; i++) { const st = N0.add(new V(3.4 * Math.cos(-1.0 + i * 0.05), -2.4 + i * 0.12, 1.8 * Math.sin(i))); const pts = [st]; let p = st; for (let k = 0; k < 4; k++) { p = p.add(new V(rr(0.2, 0.8), rr(-0.7, 0.1), rr(-0.6, 0.6))); pts.push(p); }
+    reg("ser", tube(smoothPath(pts, 6), 0.14, M("#7fd8ff", { e: 0.25 }), 8)); }
+  golgiAt(new V(3.6, 2.6, 1.2), new V(0.7, 0.55, 0.2));
+  const inside = (p) => { p = p || new V(rr(-R, R), rr(-R, R), rr(-R, R)); if (p.length() > R - 0.6) return null; if (p.subtract(N0).length() < NR + 1.9) return null; return p; };
+  const insideClamp = (p) => (p.length() > R - 0.4 ? p.normalize().scale(R - 0.4) : p);
+  const L = {}; let made = 0, tries = 0; while (made < 9 && tries++ < 500) { const p = inside(); if (!p) continue; mitoAt(p, randDir()); far(L, "mito", p, N0, 1.1); made++; }
+  made = 0; tries = 0; while (made < 6 && tries++ < 500) { const p = inside(); if (!p) continue; reg("lyso", sph(p, 0.34, M("#d17bff", { e: 0.3 }), 16)); far(L, "lyso", p, N0, 0.7); made++; }
+  const C0 = N0.add(new V(1.6, -2.9, -0.4)); centroAt(C0);
+  cytoAt(C0, R - 0.6, 26, insideClamp);
+  freeRibo(260, () => inside());
+  Object.assign(L, { membrane: new V(-6.1, -1.8, 0.3), nucleus: N0.add(new V(-0.6, NR + 0.5, 0)), rer: N0.add(new V(3.3, 1.2, 0.4)), ser: N0.add(new V(3.0, -2.8, 0.8)),
+    golgi: new V(3.9, 3.9, 1.2), centro: C0.add(new V(0, -0.8, 0)), cyto: new V(-3.6, -4.0, 0.8), ribosome: new V(-4.4, 2.6, 0.6) });
+  return { r: 21, center: new V(0, 0, 0), keys: ANIMAL, labels: L };
+}
+function buildPlant() {
+  seed = 23;
+  const W = 17, H = 10.5, D = 10.5;
+  const wall = B.MeshBuilder.CreateBox("wall", { width: W + 0.8, height: H + 0.8, depth: D + 0.8 }, scene); wall.material = M("#a5d66b", { a: 0.32, e: 0.3 }); own(wall); clipFront(wall); reg("wall", wall);
+  wall.enableEdgesRendering(); wall.edgesWidth = 6; wall.edgesColor = new B.Color4(0.75, 0.95, 0.5, 0.9);
+  const wallIn = B.MeshBuilder.CreateBox("wallIn", { width: W + 0.2, height: H + 0.2, depth: D + 0.2 }, scene); wallIn.material = M("#cfeaa0", { a: 0.18, e: 0.3 }); own(wallIn); clipFront(wallIn); reg("wall", wallIn);
+  const mem = B.MeshBuilder.CreateBox("mem", { width: W - 0.1, height: H - 0.1, depth: D - 0.1 }, scene); mem.material = M("#ff9ec4", { a: 0.18, e: 0.3 }); own(mem); clipFront(mem); reg("membrane", mem);
+  const vac = B.MeshBuilder.CreateSphere("vac", { diameter: 1, segments: 48, updatable: true }, scene); vac.scaling.set(12.2, 7.2, 7.4); vac.position.set(1.4, -0.3, 0.2);
+  wobble(vac, 0.05); vac.material = M("#79c7ff", { a: 0.33, e: 0.3 }); own(vac); reg("vacuole", vac);
+  const N0 = new V(-6.0, 2.4, 1.6), NR = 1.7;
+  nucleusAt(N0, NR);
+  erSheets(N0, [2.1, 2.4, 2.7], -1.4, 0.2, -0.9, 0.3, 160, "rer");
+  for (let i = 0; i < 5; i++) { const st = N0.add(new V(1.0 + i * 0.3, -2.4, -1.5 + i * 0.6)); const pts = [st]; let p = st; for (let k = 0; k < 3; k++) { p = p.add(new V(rr(-0.2, 0.5), rr(-0.8, -0.2), rr(-0.5, 0.5))); pts.push(p); }
+    reg("ser", tube(smoothPath(pts, 6), 0.13, M("#7fd8ff", { e: 0.25 }), 8)); }
+  golgiAt(new V(-6.4, -2.9, 2.0), new V(0.4, 0.9, 0.0), 0.8);
+  // 엽록체: 세포막 바로 안쪽 얇은 세포질 층에
+  const inVac = (p) => { const q = p.subtract(vac.position); return (q.x / 6.4) ** 2 + (q.y / 3.8) ** 2 + (q.z / 3.9) ** 2 < 1; };
+  const faces = [[new V(0, 1, 0), H / 2], [new V(0, -1, 0), H / 2], [new V(0, 0, 1), D / 2], [new V(1, 0, 0), W / 2], [new V(-1, 0, 0), W / 2], [new V(0, 0, -1), D / 2]];
+  let made = 0, tries = 0;
+  while (made < 22 && tries++ < 800) {
+    const [n, h] = faces[Math.floor(rnd() * faces.length)], p = new V(rr(-W / 2 + 1, W / 2 - 1), rr(-H / 2 + 1, H / 2 - 1), rr(-D / 2 + 1, D / 2 - 1));
+    if (n.x) p.x = n.x * (h - 0.75); if (n.y) p.y = n.y * (h - 0.75); if (n.z) p.z = n.z * (h - 0.75);
+    if (p.subtract(N0).length() < NR + 1.4 || inVac(p)) continue;
+    const m = ell(p, 1.55, 0.55, 0.95, M("#46c35a", { e: 0.25 }), 20); m.rotationQuaternion = alignQ(n); m.rotationQuaternion.multiplyInPlace(B.Quaternion.RotationAxis(UP, rr(0, Math.PI)));
+    reg("chloro", m); made++;
+    for (let g = 0; g < 3; g++) { const gr = B.MeshBuilder.CreateCylinder("gr", { height: 0.32, diameter: 0.34, tessellation: 12 }, scene); gr.material = M("#1f8a3a", { e: 0.25 }); gr.parent = m; gr.position.set((g - 1) * 0.28, 0, (g % 2) * 0.2 - 0.1); gr.scaling.set(1 / 1.55 * 1.5, 1 / 0.55 * 0.9, 1 / 0.95 * 1.5); reg("chloro", gr); }
+  }
+  const inside = (p) => { p = p || new V(rr(-W / 2 + 0.6, W / 2 - 0.6), rr(-H / 2 + 0.6, H / 2 - 0.6), rr(-D / 2 + 0.6, D / 2 - 0.6)); if (inVac(p) || p.subtract(N0).length() < NR + 1.3) return null; return p; };
+  const L = {}; made = 0; tries = 0; while (made < 7 && tries++ < 800) { const p = inside(); if (!p) continue; mitoAt(p, randDir(), 1.4, 0.32); far(L, "mito", p, N0, 1.0); made++; }
+  freeRibo(200, () => inside());
+  Object.assign(L, { wall: new V(-W / 2 - 0.4, H / 2 + 0.9, D / 2), membrane: new V(W / 2 - 0.2, 1.2, 0.3), nucleus: N0.add(new V(0, NR + 0.5, 0)), vacuole: new V(2.4, 0.4, 3.4),
+    chloro: new V(4.5, H / 2 - 0.3, 2.2), rer: N0.add(new V(2.2, -0.2, 0.8)), ser: N0.add(new V(1.8, -3.6, 0.6)), golgi: new V(-6.4, -1.6, 2.0), ribosome: new V(5.6, -3.6, 2.6) });
+  return { r: 25, center: new V(0, 0, 0), keys: PLANT, labels: L };
+}
+
+// ═════════════════════════ 확대 모형 ═════════════════════════
+const DETAIL = {};
+const part = (m, html) => { m.metadata = Object.assign(m.metadata || {}, { part: html }); return m; };
+DETAIL.membrane = (plant) => {
+  const heads = tiBall(500, 10), tails = tiCyl(1000), H = hexRGB("#ff9ec4"), T = hexRGB("#ffe9a8");
+  const nx = 18, nz = 11, sp = 0.55, prot = [[-1.6, 0], [2.2, 0.6], [3.8, -1.4], [-4.0, 1.2]];
+  const free = (x, z) => prot.every(([px, pz]) => Math.hypot(x - px, z - pz) > 0.9);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const x = (i - (nx - 1) / 2) * sp + (j % 2) * 0.27, z = (j - (nz - 1) / 2) * sp; if (!free(x, z)) continue;
+    for (const s of [1, -1]) { const y = s * 1.05; heads.ball(new V(x, y, z), 0.24, H);
+      for (const dx of [-0.08, 0.08]) { tails.seg(new V(x + dx, y - s * 0.2, z), new V(x + dx * 1.4, y - s * 0.62, z + (dx > 0 ? 0.06 : 0)), 0.045, T); tails.seg(new V(x + dx * 1.4, y - s * 0.62, z + (dx > 0 ? 0.06 : 0)), new V(x + dx + (dx > 0 ? 0.08 : 0), s * 0.1, z), 0.045, T); } }
+  }
+  part(heads.done(), "<b>인지질의 머리</b> — 인산이 있는 친수성 부분. 물이 있는 세포 안팎을 향한다.");
+  part(tails.done(), "<b>인지질의 꼬리</b> — 지방산 두 가닥으로 된 소수성 부분. 막의 안쪽을 향해 서로 마주 본다.");
+  // 통로 단백질
+  const ch = new B.TransformNode("ch", scene); ch.parent = ROOT; ch.position.set(-1.6, 0, 0);
+  for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3, c = B.MeshBuilder.CreateCylinder("h", { height: 3.0, diameter: 0.36, tessellation: 12 }, scene); c.parent = ch; c.position.set(0.42 * Math.cos(a), 0, 0.42 * Math.sin(a)); c.material = M("#4fd1c5", { e: 0.25 }); part(c, "<b>통로 단백질</b> — 막을 관통하는 구멍을 만들어 특정 이온이나 물(아쿠아포린)이 농도 차에 따라 지나가게 한다."); }
+  const car = part(ell(new V(2.2, 0, 0.6), 1.3, 3.1, 1.2, M("#5fa8ff", { e: 0.25 }), 24), "<b>운반체 단백질</b> — 특정 물질과 결합한 뒤 모양을 바꾸어 막 반대쪽으로 옮긴다(촉진 확산, 능동 수송).");
+  const gp = part(ell(new V(3.8, 0.1, -1.4), 0.9, 2.8, 0.9, M("#7c9cff", { e: 0.25 }), 20), "<b>당단백질</b> — 단백질에 당 사슬이 붙은 것. 세포를 서로 알아보는 표지 역할을 한다.");
+  const sug = tiBall(20); let p = new V(3.8, 1.5, -1.4); for (let k = 0; k < 7; k++) { p = p.add(new V(rr(-0.3, 0.3), 0.32, rr(-0.3, 0.3))); sug.ball(p, 0.14, hexRGB("#ffe066")); if (k === 3) { let q = p.clone(); for (let j = 0; j < 3; j++) { q = q.add(new V(0.3, 0.2, 0.1)); sug.ball(q, 0.13, hexRGB("#ffe066")); } } }
+  part(sug.done(), "<b>당 사슬</b> — 세포막 바깥쪽에만 붙어 있다(당단백질, 당지질).");
+  const per = part(ell(new V(-4.0, -1.55, 1.2), 1.6, 0.8, 1.1, M("#9b8cff", { e: 0.25 }), 20), "<b>표면 단백질</b> — 막 표면에 붙어 있는 단백질. 효소나 세포골격과의 연결에 쓰인다.");
+  if (!plant) { const ck = tiCyl(30); for (let k = 0; k < 14; k++) { const x = rr(-4.5, 4.5), z = rr(-2.8, 2.8), s = rnd() < 0.5 ? 1 : -1; if (!free(x, z)) continue; ck.seg(new V(x + 0.15, s * 0.85, z + 0.15), new V(x + 0.15, s * 0.2, z + 0.15), 0.07, hexRGB("#ffd166")); } part(ck.done(), "<b>콜레스테롤</b> — 동물세포막에 끼어 있어 막의 유동성을 알맞게 유지한다."); }
+  tag("세포 밖", new V(-5.2, 2.2, 0), "dim"); tag("세포 안 (세포질)", new V(-5.2, -2.3, 0), "dim");
+  tag("친수성 머리", new V(5.6, 1.1, -2.8), ""); tag("소수성 꼬리", new V(5.6, 0, -2.8), ""); tag("통로 단백질", new V(-1.6, 2.0, 0), "");
+  tag("운반체 단백질", new V(2.2, -2.1, 0.6), ""); tag("당단백질 (당 사슬)", new V(3.8, 4.0, -1.4), ""); tag("표면 단백질", new V(-4.0, -2.3, 1.2), "");
+  if (!plant) tag("콜레스테롤", new V(0.6, 0.5, -3.3), "dim");
+  return { r: 15, beta: 1.2 };
+};
+DETAIL.nucleus = () => {
+  const outer = part(clipFront(sph(V.Zero(), 4, M("#8c7bff", { a: 0.6, e: 0.25 }), 48)), "<b>핵막의 바깥막</b> — 거친면 소포체와 이어져 있다.");
+  const inner = part(clipFront(sph(V.Zero(), 3.75, M("#b3a8ff", { a: 0.5, e: 0.25 }), 48)), "<b>핵막의 안쪽막</b> — 핵막은 2중막이다.");
+  const pores = tiTorus(90); let k = 0; for (let i = 0; i < 160 && k < 90; i++) { const y = 1 - (2 * (i + 0.5)) / 160, r = Math.sqrt(1 - y * y), a = i * 2.39996, d = new V(r * Math.cos(a), y, r * Math.sin(a)); if (d.z < 0.05) continue; pores.add(d.scale(3.9), d, 0.55, 0.55, 0.55, hexRGB("#e3ddff")); k++; }
+  part(pores.done(), "<b>핵공</b> — 핵막을 관통하는 구멍. mRNA, 리보솜 소단위체, 단백질 등이 드나든다.");
+  const nu = part(sph(new V(0.8, 0.6, 1.4), 1.2, M("#4b3bbf", { e: 0.3 }), 32), "<b>인</b> — rRNA를 합성하고 리보솜 소단위체를 조립하는 곳. 막이 없다.");
+  const beads = tiBall(500, 8);
+  for (let c = 0; c < 9; c++) { const pts = []; let p = randDir().scale(2.4); for (let j = 0; j < 9; j++) { pts.push(p); p = p.add(randDir().scale(0.9)); if (p.length() > 3.3) p = p.normalize().scale(2.6); }
+    const sp = smoothPath(pts, 8); part(tube(sp, 0.05, M("#e07bd8", { e: 0.35 }), 6), "<b>염색질</b> — DNA가 히스톤 단백질을 감아 만든 실 모양 구조. 세포 분열 때 응축하여 염색체가 된다.");
+    for (let j = 0; j < sp.length; j += 3) beads.ball(sp[j], 0.11, hexRGB("#f2a3ec")); }
+  part(beads.done(), "<b>뉴클레오솜</b> — DNA가 히스톤 8개 덩어리를 감은 염색질의 기본 단위.");
+  tag("핵막 (2중막)", new V(-3.2, 2.9, 1.2), ""); tag("핵공", new V(2.6, 3.4, 1.5), ""); tag("인", new V(0.8, 2.1, 1.4), "big"); tag("염색질 (DNA + 히스톤)", new V(-1.6, -1.6, 1.0), "");
+  return { r: 14 };
+};
+DETAIL.ribosome = () => {
+  const mL = M("#6aa6ff", { e: 0.25 }), mS = M("#9fd0ff", { e: 0.25 });
+  const lg = [[0, 0.9, 0, 1.7], [-1.1, 1.2, 0.3, 1.1], [1.1, 1.1, -0.2, 1.15], [0, 1.9, 0.2, 1.0], [-0.6, 0.5, -0.7, 0.9], [0.7, 0.4, 0.8, 0.9]];
+  lg.forEach(([x, y, z, r]) => part(sph(new V(x, y, z), r, mL, 28), "<b>큰 소단위체</b> — rRNA와 단백질로 이루어지며 펩타이드 결합을 만든다."));
+  [[0, -1.2, 0, 1.3], [-1.2, -1.1, 0.2, 0.9], [1.2, -1.2, -0.1, 0.9]].forEach(([x, y, z, r]) => part(ell(new V(x, y, z), 2 * r, 1.3 * r, 1.6 * r, mS, 24), "<b>작은 소단위체</b> — mRNA가 끼어 코돈과 안티코돈이 짝을 짓는 곳."));
+  const pts = []; for (let i = 0; i <= 40; i++) pts.push(new V(-6 + i * 0.3, -0.35 + 0.12 * Math.sin(i * 0.6), 0.9));
+  part(tube(pts, 0.09, M("#c08bff", { e: 0.35 }), 8), "<b>mRNA</b> — 핵에서 나온 유전 정보. 리보솜이 5′→3′ 방향으로 읽는다.");
+  const pep = tiBall(14); let p = new V(0.2, 2.6, 0.4); for (let k = 0; k < 12; k++) { pep.ball(p, 0.2, hexRGB(["#ffd24a", "#6fe3c1", "#ff8a65", "#7c9cff"][k % 4])); p = p.add(new V(0.25 * Math.sin(k), 0.36, 0.2 * Math.cos(k))); }
+  part(pep.done(), "<b>폴리펩타이드</b> — 아미노산이 펩타이드 결합으로 이어진 사슬. 접혀서 단백질이 된다.");
+  tag("큰 소단위체 (rRNA + 단백질)", new V(-2.6, 2.6, 0), ""); tag("작은 소단위체", new V(-1.6, -2.3, 1.4), ""); tag("mRNA", new V(-5.6, 0.2, 0.9), ""); tag("폴리펩타이드", new V(1.6, 5.8, 1), "");
+  return { r: 16, t: new V(0, 1.6, 0) };
+};
+DETAIL.rer = () => {
+  const mat = M("#4fa8ff", { a: 0.9, e: 0.25 }), ribo = tiBall(700, 8), R = hexRGB("#f3efff");
+  for (let k = 0; k < 3; k++) {
+    const y0 = (k - 1) * 1.5;
+    const sac = part(ell(new V(0, y0, 0), 11, 0.75, 6.5, mat, 48), "<b>소포체 막과 내강</b> — 납작한 주머니 안쪽(내강)으로 새로 만든 단백질이 들어가 접히고 가공된다.");
+    sac.rotation.z = 0.05 * (k - 1);
+    for (let n = 0; n < 220; n++) { const a = rr(0, 2 * Math.PI), rho = Math.sqrt(rnd()) * 0.92, x = 5.5 * rho * Math.cos(a), z = 3.25 * rho * Math.sin(a), s = rnd() < 0.5 ? 1 : -1;
+      const yy = y0 + s * 0.375 * Math.sqrt(Math.max(0, 1 - rho * rho)) + s * 0.1; ribo.ball(new V(x, yy, z), 0.11, R); }
+  }
+  part(ribo.done(), "<b>리보솜</b> — 소포체 표면에 붙어 단백질을 합성하며, 만들어진 단백질은 곧바로 소포체 안으로 들어간다.");
+  const v = part(sph(new V(6.2, 1.6, 0.8), 0.55, M("#9fd0ff", { e: 0.3 }), 20), "<b>수송 소낭</b> — 소포체에서 떨어져 나와 단백질을 골지체로 나른다.");
+  tag("리보솜", new V(-2.5, 2.4, 0), ""); tag("내강", new V(0, 0, 3.4), ""); tag("수송 소낭 → 골지체", new V(6.6, 2.5, 0.8), "");
+  return { r: 17 };
+};
+DETAIL.ser = () => {
+  const mat = M("#7fd8ff", { e: 0.25 }), nodes = [];
+  for (let i = 0; i < 16; i++) nodes.push(new V(rr(-5, 5), rr(-2.5, 2.5), rr(-3, 3)));
+  for (let i = 0; i < nodes.length; i++) { const near = nodes.map((q, j) => [q.subtract(nodes[i]).length(), j]).sort((a, b) => a[0] - b[0]).slice(1, 3);
+    for (const [, j] of near) if (j > i) { const a = nodes[i], b = nodes[j], m = a.add(b).scale(0.5).add(randDir().scale(0.8)); part(tube(smoothPath([a, m, b], 8), 0.32, mat, 12), "<b>매끈면 소포체</b> — 리보솜이 없는 관 모양 막. 지질 합성, 해독 작용, Ca²⁺ 저장을 한다."); } }
+  nodes.forEach((n) => part(sph(n, 0.42, mat, 16), "<b>관이 만나는 곳</b> — 매끈면 소포체는 그물처럼 이어져 있다."));
+  const lip = tiBall(40); for (let k = 0; k < 40; k++) lip.ball(nodes[k % nodes.length].add(randDir().scale(rr(0.6, 1.0))), 0.12, hexRGB("#ffe9a8"));
+  part(lip.done(), "<b>지질</b> — 매끈면 소포체에서 인지질과 스테로이드(성호르몬 등)가 합성된다.");
+  tag("관 모양 막 (리보솜 없음)", nodes[0].add(new V(0, 1.2, 0)), ""); tag("지질 합성", nodes[5].add(new V(0, 1.1, 0)), "");
+  return { r: 16 };
+};
+DETAIL.golgi = () => {
+  const cols = ["#9fd0ff", "#ffe07a", "#ffd34d", "#ffc94a", "#ffb244", "#ffa63f"];
+  for (let k = 0; k < 6; k++) {
+    const y = (k - 2.5) * 0.85, bow = 0.05 * (k - 2.5);
+    const paths = []; for (let side of [1, -1]) {}
+    const m = part(ell(new V(0, y, 0), 9.5 - Math.abs(k - 2.5) * 0.8, 0.42, 5.5 - Math.abs(k - 2.5) * 0.3, M(cols[k], { e: 0.25 }), 48), `<b>${k === 0 ? "시스면" : k === 5 ? "트랜스면" : "중간"} 주머니(시스터나)</b> — 물질이 시스면에서 트랜스면 쪽으로 차례로 옮겨 가며 가공된다.`);
+    m.rotation.z = bow;
+    for (const s of [1, -1]) { const ed = sph(new V(s * (4.8 - Math.abs(k - 2.5) * 0.4), y + 0.1, rr(-1, 1)), 0.45, M(cols[k], { e: 0.3 }), 16); part(ed, "<b>가장자리의 소낭</b> — 주머니 끝에서 소낭이 떨어져 나간다."); }
+  }
+  for (let i = 0; i < 6; i++) part(sph(new V(rr(-4, 4), -3.4 - rr(0, 1), rr(-2, 2)), 0.5, M("#9fd0ff", { e: 0.3 }), 16), "<b>수송 소낭</b> — 소포체에서 온 소낭이 시스면과 합쳐진다.");
+  for (let i = 0; i < 6; i++) part(sph(new V(rr(-4, 4), 3.4 + rr(0, 1.2), rr(-2, 2)), 0.55, M("#ffe48a", { e: 0.3 }), 16), "<b>분비 소낭</b> — 트랜스면에서 떨어져 나와 세포막과 융합하여 내용물을 밖으로 내보낸다(세포외 배출).");
+  tag("시스면 (소포체 쪽)", new V(-6.2, -2.3, 0), ""); tag("트랜스면 (세포막 쪽)", new V(-6.2, 2.3, 0), ""); tag("수송 소낭 ↑", new V(3.5, -4.6, 0), "dim"); tag("분비 소낭 ↑", new V(3.5, 5.0, 0), "dim");
+  return { r: 18 };
+};
+DETAIL.mito = () => {
+  const outer = B.MeshBuilder.CreateCapsule("mo", { height: 9.5, radius: 2.2, tessellation: 40, subdivisions: 8 }, scene); outer.rotation.z = Math.PI / 2; outer.material = M("#ff7f50", { a: 0.55, e: 0.25 }); own(outer); clipFront(outer);
+  part(outer, "<b>외막</b> — 매끈한 바깥막.");
+  const inner = B.MeshBuilder.CreateCapsule("mi", { height: 9.0, radius: 1.95, tessellation: 40, subdivisions: 8 }, scene); inner.rotation.z = Math.PI / 2; inner.material = M("#ffa77f", { a: 0.6, e: 0.25 }); own(inner); clipFront(inner);
+  part(inner, "<b>내막</b> — 안으로 접혀 크리스타를 만든다. 전자 전달계와 ATP 합성 효소가 있다.");
+  const atp = tiBall(400, 6);
+  for (let k = 0; k < 9; k++) { const x = -3.6 + k * 0.9, s = k % 2 ? 1 : -1;
+    const cr = part(clipFront(ell(new V(x, s * 0.55, 0), 0.22, 2.6, 3.4, M("#ff9a6a", { e: 0.3 }), 24)), "<b>크리스타</b> — 내막이 주름진 것. 표면적을 넓혀 ATP를 많이 만들 수 있다.");
+    for (let n = 0; n < 40; n++) { const yy = s * 0.55 + rr(-1.2, 1.2), zz = rr(0.1, 1.6); atp.ball(new V(x + (rnd() < 0.5 ? 0.14 : -0.14), yy, zz), 0.07, hexRGB("#fff1c1")); } }
+  part(atp.done(), "<b>ATP 합성 효소</b> — 내막(크리스타)에 박혀 ATP를 만든다.");
+  const dna = B.MeshBuilder.CreateTorus("dna", { diameter: 0.9, thickness: 0.06, tessellation: 32 }, scene); dna.position.set(2.8, -0.9, 0.8); dna.rotation.x = 1.1; dna.material = M("#e07bd8", { e: 0.4 }); own(dna); part(dna, "<b>미토콘드리아 DNA</b> — 고리 모양. 자체 단백질 일부를 만들 수 있고 스스로 분열하여 늘어난다.");
+  const rib = tiBall(30, 8); for (let k = 0; k < 30; k++) rib.ball(new V(rr(-3.5, 3.5), rr(-1.4, 1.4), rr(0.3, 1.4)), 0.09, hexRGB("#f3efff")); part(rib.done(), "<b>리보솜</b> — 미토콘드리아에도 자체 리보솜이 있다.");
+  tag("외막", new V(-2, 2.7, 0.5), ""); tag("내막", new V(1.0, 2.25, 0.4), "dim"); tag("크리스타", new V(-3.6, -2.4, 1.0), "big"); tag("기질 (TCA 회로)", new V(0.5, 0.2, 1.8), ""); tag("DNA", new V(2.8, -1.6, 0.8), ""); tag("ATP 합성 효소", new V(4.4, 2.4, 1.0), "dim");
+  return { r: 15, beta: 1.15 };
+};
+DETAIL.lyso = () => {
+  const mem = part(clipFront(sph(V.Zero(), 3.4, M("#d17bff", { a: 0.55, e: 0.3 }), 40)), "<b>리소좀 막</b> — 단일막. 효소가 새어 나가 세포를 상하게 하지 않도록 막는다.");
+  const enz = tiBall(160, 8); for (let k = 0; k < 160; k++) { const p = randDir().scale(Math.cbrt(rnd()) * 3.0); if (p.z < -0.2) continue; enz.ball(p, rr(0.08, 0.16), hexRGB(["#ffe066", "#6fe3c1", "#ff8a65"][k % 3])); }
+  part(enz.done(), "<b>가수 분해 효소</b> — 단백질, 지질, 탄수화물, 핵산 등을 분해한다. 산성(pH 약 5)에서 잘 작용한다.");
+  const pump = tiCyl(24); for (let k = 0; k < 24; k++) { const d = randDir(); if (d.z < 0.1) continue; pump.add(d.scale(3.4), d, 0.3, 0.6, 0.3, hexRGB("#4fd1c5")); }
+  part(pump.done(), "<b>H⁺ 펌프</b> — 수소 이온을 안으로 들여보내 리소좀 안을 산성으로 유지한다.");
+  const old = B.MeshBuilder.CreateCapsule("old", { height: 2.2, radius: 0.5 }, scene); old.position.set(-0.6, -0.4, 0.8); old.rotation.z = 0.7; old.material = M("#ff7f50", { a: 0.6, e: 0.2 }); own(old);
+  part(old, "<b>분해 중인 낡은 소기관</b> — 자가 포식: 낡은 미토콘드리아 같은 것을 감싸 분해하여 재활용한다.");
+  const fus = part(sph(new V(4.3, 1.4, 0.6), 1.2, M("#ffe48a", { a: 0.8, e: 0.25 }), 24), "<b>식세포 소낭</b> — 세포가 삼킨 세균이나 물질이 든 주머니. 리소좀과 합쳐져 분해된다.");
+  tag("가수 분해 효소", new V(0.8, 1.5, 1.6), ""); tag("낡은 소기관 분해", new V(-0.6, -1.6, 0.8), "dim"); tag("H⁺ 펌프 (산성 유지)", new V(-2.8, 2.9, 1.0), ""); tag("식세포 소낭과 융합", new V(4.6, 3.0, 0.6), "");
+  return { r: 13 };
+};
+DETAIL.centro = () => {
+  const mt = tiCyl(60);
+  function centriole(axis, center) {
+    const a = axis.normalize(), u = Math.abs(a.y) < 0.9 ? V.Cross(a, UP).normalize() : V.Cross(a, V.Right()).normalize(), w = V.Cross(a, u);
+    for (let k = 0; k < 9; k++) { const th = (k * 2 * Math.PI) / 9;
+      for (let j = 0; j < 3; j++) { const r = 1.0 + j * 0.24, ph = th + j * 0.17, off = u.scale(r * Math.cos(ph)).add(w.scale(r * Math.sin(ph)));
+        mt.seg(center.add(off).subtract(a.scale(1.7)), center.add(off).add(a.scale(1.7)), 0.13, hexRGB(j === 0 ? "#fff07a" : j === 1 ? "#ffe066" : "#ffd23f")); } }
+  }
+  centriole(new V(0, 1, 0), new V(-1.9, 0, 0)); centriole(new V(1, 0, 0.0), new V(2.9, 0.6, 0.4));
+  part(mt.done(), "<b>미세소관 세 개 묶음</b> — 중심립은 이런 묶음 9개가 원통을 이룬다(9×3 구조).");
+  const pcm = part(sph(new V(0.4, 0, 0.3), 4.2, M("#fff6b0", { a: 0.12, e: 0.4 }), 32), "<b>중심체 기질</b> — 여기서 미세소관이 자라 나간다.");
+  for (let k = 0; k < 18; k++) { const d = randDir(); part(tube([d.scale(2.2), d.scale(9)], 0.05, M("#e8f4ff", { a: 0.6, e: 0.5 }), 6), "<b>미세소관</b> — 중심체에서 사방으로 뻗는다. 세포 분열 때 방추사가 된다."); }
+  tag("중심립 (세로)", new V(-1.9, 2.5, 0), "big"); tag("중심립 (가로) — 서로 직각", new V(2.9, -1.4, 0.4), "big"); tag("9 × 3 미세소관", new V(-1.9, -2.5, 1.2), ""); tag("미세소관 (방추사의 재료)", new V(5.5, 4.0, 0), "dim");
+  return { r: 17 };
+};
+DETAIL.cyto = () => {
+  const tub = tiBall(13 * 26, 8);
+  for (let i = 0; i < 26; i++) for (let p = 0; p < 13; p++) { const a = (p * 2 * Math.PI) / 13, y = -6 + i * 0.46 + p * 0.035; tub.ball(new V(-3 + 1.1 * Math.cos(a), y, 1.1 * Math.sin(a)), 0.25, hexRGB((i + p) % 2 ? "#7fb2ff" : "#b6d4ff")); }
+  part(tub.done(), "<b>미세소관</b> — 튜불린 단백질이 13줄로 늘어선 속이 빈 관(지름 약 25 nm). 소기관의 이동 통로, 방추사, 섬모·편모를 이룬다.");
+  const act = tiBall(80, 8); for (let i = 0; i < 40; i++) for (const s of [0, Math.PI]) { const y = -6 + i * 0.3, a = i * 0.45 + s; act.ball(new V(1.2 + 0.25 * Math.cos(a), y, 0.25 * Math.sin(a)), 0.18, hexRGB(s ? "#ff8a65" : "#ffb08a")); }
+  part(act.done(), "<b>미세 섬유 (액틴 섬유)</b> — 액틴 단백질 두 가닥이 꼬인 가장 가는 섬유(약 7 nm). 근육 수축, 세포 모양 변화, 세포질 분열에 쓰인다.");
+  for (let k = 0; k < 4; k++) { const pts = []; for (let i = 0; i <= 30; i++) { const y = -6 + i * 0.4, a = i * 0.5 + (k * Math.PI) / 2; pts.push(new V(4.2 + 0.28 * Math.cos(a), y, 0.28 * Math.sin(a))); }
+    part(tube(pts, 0.14, M("#9be7a8", { e: 0.3 }), 8), "<b>중간 섬유</b> — 밧줄처럼 꼬인 섬유(약 10 nm). 세포와 핵의 모양을 튼튼하게 유지한다."); }
+  tag("미세소관", new V(-3, 6.6, 0), "big"); tag("미세 섬유 (액틴)", new V(1.2, 6.6, 0), "big"); tag("중간 섬유", new V(4.2, 6.6, 0), "big");
+  return { r: 19 };
+};
+DETAIL.chloro = () => {
+  const outer = part(clipFront(ell(V.Zero(), 11, 4.4, 6.6, M("#46c35a", { a: 0.45, e: 0.25 }), 48)), "<b>외막</b> — 엽록체를 싸는 2중막의 바깥막.");
+  const inner = part(clipFront(ell(V.Zero(), 10.4, 3.9, 6.1, M("#8ee28f", { a: 0.4, e: 0.25 }), 48)), "<b>내막</b> — 2중막의 안쪽막. 안쪽이 스트로마이다.");
+  const disk = tiCyl(120), G = [[-3.4, 0.2, 0.6], [-1.6, -0.3, -1.0], [0.2, 0.3, 0.8], [1.9, -0.2, -0.8], [3.5, 0.2, 0.5], [-0.2, -0.1, 2.2], [1.6, 0.0, 2.0]];
+  G.forEach(([x, y, z]) => { for (let k = 0; k < 9; k++) disk.add(new V(x, y - 1.0 + k * 0.24, z), UP, 1.25, 0.18, 1.25, hexRGB(k % 2 ? "#2fa84a" : "#3cbc57")); });
+  part(disk.done(), "<b>틸라코이드</b> — 납작한 주머니. 막에 엽록소가 있어 빛을 흡수하고 명반응(물 분해, ATP·NADPH 생성)이 일어난다. 쌓인 것을 그라나라 한다.");
+  for (let i = 0; i < G.length - 1; i++) { const a = new V(...G[i]), b = new V(...G[i + 1]); part(cyl(a, b, 0.07, M("#2fa84a", { e: 0.3 }), 8), "<b>스트로마 라멜라</b> — 그라나 사이를 잇는 틸라코이드 막."); }
+  const st = part(ell(new V(-2.0, -1.4, 2.4), 1.6, 0.9, 1.0, M("#f4f1e6", { e: 0.2 }), 20), "<b>녹말 알갱이</b> — 광합성으로 만든 포도당을 잠시 녹말로 저장한다.");
+  const dna = B.MeshBuilder.CreateTorus("dna", { diameter: 0.9, thickness: 0.06, tessellation: 32 }, scene); dna.position.set(3.2, -1.3, 2.0); dna.rotation.x = 1.0; dna.material = M("#e07bd8", { e: 0.4 }); own(dna); part(dna, "<b>엽록체 DNA</b> — 고리 모양. 자체 리보솜과 함께 일부 단백질을 직접 만든다.");
+  const rib = tiBall(40, 8); for (let k = 0; k < 40; k++) rib.ball(new V(rr(-4, 4), rr(-1.5, 1.5), rr(0.2, 2.6)), 0.09, hexRGB("#f3efff")); part(rib.done(), "<b>리보솜</b> — 엽록체에도 자체 리보솜이 있다.");
+  tag("외막 · 내막 (2중막)", new V(-4.2, 2.4, 0.5), ""); tag("그라나 (틸라코이드 더미)", new V(0.2, 1.8, 0.8), "big"); tag("스트로마 (캘빈 회로)", new V(2.6, -1.9, 0.4), ""); tag("녹말", new V(-2.0, -2.3, 2.4), "dim"); tag("DNA", new V(3.2, -2.0, 2.0), "dim");
+  return { r: 15, beta: 1.15 };
+};
+DETAIL.vacuole = () => {
+  const v = B.MeshBuilder.CreateSphere("v", { diameter: 8, segments: 56, updatable: true }, scene); wobble(v, 0.05); v.scaling.set(1.4, 1, 1); v.material = M("#79c7ff", { a: 0.4, e: 0.3 }); own(v); clipFront(v);
+  part(v, "<b>액포막</b> — 단일막. 물질을 골라서 들여보내고 내보낸다.");
+  const ion = tiBall(260, 6); for (let k = 0; k < 260; k++) { const p = randDir().scale(Math.cbrt(rnd()) * 3.6); p.x *= 1.4; if (p.z < -0.2) continue; ion.ball(p, rr(0.06, 0.13), hexRGB(["#ffffff", "#ffe066", "#c77dff", "#c77dff", "#9be7a8"][k % 5])); }
+  part(ion.done(), "<b>세포액</b> — 물에 무기 염류, 당, 아미노산, 색소(안토사이아닌), 노폐물 등이 녹아 있다.");
+  const aq = tiCyl(30); for (let k = 0; k < 30; k++) { const d = randDir(); if (d.z < 0.1) continue; const p = new V(d.x * 5.6, d.y * 4, d.z * 4); aq.add(p, d, 0.3, 0.7, 0.3, hexRGB("#4fd1c5")); }
+  part(aq.done(), "<b>수송 단백질 (아쿠아포린 등)</b> — 물이 삼투로 액포에 들어와 팽압을 만든다.");
+  const arrows = []; for (let k = 0; k < 8; k++) { const d = new V(Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4), 0.6).normalize(); part(cyl(new V(d.x * 6.0, d.y * 4.4, d.z * 4.4), new V(d.x * 7.2, d.y * 5.3, d.z * 5.3), 0.08, M("#ffffff", { e: 0.6 })), "<b>팽압</b> — 물이 찬 액포가 세포벽을 안에서 밀어내는 압력."); }
+  tag("액포막 (단일막)", new V(-5.2, 3.0, 0.6), ""); tag("세포액 (물 · 무기 염류 · 당 · 색소)", new V(0, 0.5, 2.0), "big"); tag("팽압 →", new V(7.4, 0.3, 2), "");
+  return { r: 17 };
+};
+DETAIL.wall = () => {
+  const fib = tiCyl(140);
+  for (let L = 0; L < 4; L++) { const ang = L * 0.95, y = 1.2 + L * 0.42, d = new V(Math.cos(ang), 0, Math.sin(ang)), n = new V(-d.z, 0, d.x);
+    for (let i = -14; i <= 14; i++) { const c = n.scale(i * 0.48).add(new V(0, y, 0)); let t0 = -20, t1 = 20;
+      for (const [cc, dd] of [[c.x, d.x], [c.z, d.z]]) { if (Math.abs(dd) < 1e-6) { if (Math.abs(cc) > 4.8) t1 = -1e9; continue; } const a = (-4.8 - cc) / dd, b = (4.8 - cc) / dd; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); }
+      if (t1 - t0 > 0.4) fib.seg(c.add(d.scale(t0)), c.add(d.scale(t1)), 0.12, hexRGB(L % 2 ? "#d9f2a4" : "#b8e07a")); } }
+  const fm = fib.done(); part(fm, "<b>셀룰로스 미세섬유</b> — 포도당이 길게 이어진 셀룰로스 다발. 층마다 방향을 바꾸어 엮여 단단하다.");
+  const mtx = B.MeshBuilder.CreateBox("mx", { width: 10, height: 2.2, depth: 10 }, scene); mtx.position.y = 1.85; mtx.material = M("#e7f5c9", { a: 0.22, e: 0.3 }); own(mtx); part(mtx, "<b>기질 (펙틴, 헤미셀룰로스)</b> — 섬유 사이를 채우는 끈적한 물질. 이웃 세포벽을 붙여 준다.");
+  const pm = B.MeshBuilder.CreateBox("pm", { width: 10, height: 0.35, depth: 10 }, scene); pm.position.y = 0.3; pm.material = M("#ff9ec4", { a: 0.85, e: 0.25 }); own(pm); part(pm, "<b>세포막</b> — 세포벽 안쪽에 있다. 세포벽과 달리 선택적 투과성을 가진다.");
+  const pd = part(cyl(new V(1.5, -0.6, -1.2), new V(1.5, 3.6, -1.2), 0.38, M("#4fd1c5", { a: 0.85, e: 0.3 })), "<b>원형질 연락사</b> — 세포벽을 뚫고 이웃 세포의 세포질을 잇는 통로. 물질과 신호가 오간다.");
+  tag("셀룰로스 미세섬유", new V(-2.5, 3.6, -4.0), "big"); tag("펙틴 · 헤미셀룰로스", new V(4.9, 1.6, -4.6), ""); tag("세포막", new V(-4.2, 0.1, -5.2), ""); tag("원형질 연락사", new V(1.5, 4.3, -1.2), "");
+  tag("세포 안 (세포질) ↓", new V(3.0, -0.6, -5.4), "dim");
+  return { r: 17, beta: 1.05 };
+};
+
+// ═════════════════════════ 화면 상태 ═════════════════════════
+let cellType = "animal", mode = "cell", cellInfo = null, curOrg = null, showTags = true;
+const tabsEl = $("tabs");
+[["animal", "🐾 동물 세포"], ["plant", "🌿 식물 세포"]].forEach(([k, n]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.dataset.k = k; b.onclick = () => openCell(k); tabsEl.appendChild(b); });
+function resetRoot() { hl.removeAllMeshes(); if (ROOT) ROOT.dispose(false, false); for (const k in orgMeshes) delete orgMeshes[k]; clearTags(); ROOT = new B.TransformNode("root", scene); }
+function fadeSwap(fn) { $("fade").style.opacity = 1; return new Promise((res) => setTimeout(() => { fn(); requestAnimationFrame(() => { $("fade").style.opacity = 0; res(); }); }, 330)); }
+function openCell(k, keepCam = false) {
+  cellType = k; mode = "cell"; curOrg = null;
+  [...tabsEl.children].forEach((b) => b.classList.toggle("on", b.dataset.k === k));
+  resetRoot();
+  cellInfo = k === "animal" ? buildAnimal() : buildPlant();
+  if (!keepCam) { camTw = null; camera.target = V.Zero(); camera.radius = cellInfo.r; camera.alpha = -Math.PI / 2 - 0.45; camera.beta = 1.18; }
+  camera.useAutoRotationBehavior = false;
+  $("back").style.display = "none"; $("hint").textContent = "소기관에 마우스를 올리면 이름이 보이고, 누르면 크게 확대합니다 · 드래그: 회전 · 휠: 확대";
+  if (showTags) for (const [key, pos] of Object.entries(cellInfo.labels || {})) if (ORG[key]) tag(ORG[key].n, pos, key === "nucleus" || key === "vacuole" || key === "wall" ? "big" : "");
+  cellPanel();
+  try { history.replaceState(null, "", "#" + k); } catch (e) { /* 무시 */ }
+}
+function cellPanel() {
+  const keys = cellInfo.keys, plant = cellType === "plant";
+  $("panel").innerHTML = `<section class="card"><h2>${plant ? "🌿 식물 세포" : "🐾 동물 세포"}</h2>
+    <p>${plant ? "세포벽과 엽록체, 커다란 액포가 있는 식물 세포입니다." : "세포벽이 없고 중심체와 리소좀이 있는 동물 세포입니다."} 앞쪽 절반을 잘라 속을 보여 줍니다. 소기관을 누르거나 아래 목록에서 고르면 <b>크게 확대</b>합니다.</p>
+    <div class="orgs">${keys.map((k) => `<button type="button" data-k="${k}"><i style="background:${ORG[k].c}"></i>${ORG[k].n}</button>`).join("")}</div>
+    <div class="opts"><button type="button" id="tagBtn" class="${showTags ? "on" : ""}">🏷 이름표 ${showTags ? "켜짐" : "꺼짐"}</button></div></section>
+    <section class="card"><h3>동물 세포와 식물 세포 비교</h3><table class="cmp"><tr><th></th><th>동물</th><th>식물</th></tr>
+    <tr><td>세포벽</td><td>없음</td><td><b>있음</b> (셀룰로스)</td></tr><tr><td>엽록체</td><td>없음</td><td><b>있음</b></td></tr>
+    <tr><td>액포</td><td>작거나 없음</td><td><b>크게 발달</b></td></tr><tr><td>중심체</td><td><b>있음</b></td><td>대부분 없음</td></tr>
+    <tr><td>리소좀</td><td><b>있음</b></td><td>드묾</td></tr><tr><td>공통</td><td colspan="2">세포막, 핵, 리보솜, 소포체, 골지체, 미토콘드리아</td></tr></table></section>
+    <section class="card"><h3>막으로 나누어 보기</h3><ul>
+    <li><b>2중막</b>: 핵, 미토콘드리아, 엽록체 — 이 중 미토콘드리아와 엽록체는 자체 <b>DNA·리보솜</b>이 있다.</li>
+    <li><b>단일막</b>: 소포체, 골지체, 리소좀, 액포, 세포막</li><li><b>막 없음</b>: 리보솜, 중심체, 세포골격</li></ul></section>`;
+  $("panel").querySelectorAll(".orgs button").forEach((b) => (b.onclick = () => openDetail(b.dataset.k)));
+  $("tagBtn").onclick = () => { showTags = !showTags; clearTags(); openCell(cellType, true); };
+}
+async function openDetail(key, from = null) {
+  if (mode === "busy") return;
+  const prev = mode; mode = "busy"; hl.removeAllMeshes(); $("tip").style.opacity = 0;
+  if (prev === "cell") { const tgt = from || (orgMeshes[key] && orgMeshes[key][0] ? orgMeshes[key][0].getBoundingInfo().boundingSphere.centerWorld.clone() : V.Zero()); await camTo(tgt, Math.max(3, camera.radius * 0.28), camera.alpha, camera.beta, 700); }
+  await fadeSwap(() => {
+    resetRoot(); seed = 5;
+    const d = DETAIL[key](cellType === "plant");
+    curOrg = key; camTw = null; const T0 = d.t || V.Zero(); camera.target = T0.clone(); camera.radius = d.r * 0.55; camera.alpha = -Math.PI / 2 - 0.35; camera.beta = d.beta || 1.2;
+    camTo(T0, d.r, -Math.PI / 2 - 0.35, d.beta || 1.2, 900);
+    camera.useAutoRotationBehavior = true; camera.autoRotationBehavior.idleRotationSpeed = 0.12; camera.autoRotationBehavior.idleRotationWaitTime = 4000;
+    detailPanel(key);
+  });
+  mode = "detail"; $("back").style.display = "block"; $("hint").textContent = "드래그: 돌려 보기 · 휠: 확대 · 부분을 누르면 설명 · Esc: 세포로 돌아가기";
+  try { history.replaceState(null, "", "#" + cellType + "/" + key); } catch (e) { /* 무시 */ }
+}
+function detailPanel(key) {
+  const o = ORG[key], keys = cellInfo ? cellInfo.keys : ANIMAL;
+  $("panel").innerHTML = `<section class="card"><h2><i style="background:${o.c}"></i>${o.n}</h2>
+    <div class="chips"><span>막: ${o.mem}</span><span>${o.dna ? "자체 DNA 있음" : "DNA 없음"}</span><span>${o.cells}</span></div>
+    <h3>구조</h3><p>${o.s}</p><h3>기능</h3><p>${o.f}</p></section>
+    <section class="card"><h3>누른 부분</h3><div id="sel">모형의 부분을 눌러 보세요.</div></section>
+    <section class="card"><h3>다른 소기관 보기</h3><div class="orgs">${keys.map((k) => `<button type="button" data-k="${k}"${k === key ? ' style="border-color:var(--acc)"' : ""}><i style="background:${ORG[k].c}"></i>${ORG[k].n}</button>`).join("")}</div></section>`;
+  $("panel").querySelectorAll(".orgs button").forEach((b) => (b.onclick = () => { if (b.dataset.k !== curOrg) openDetail(b.dataset.k); }));
+}
+async function backToCell() {
+  if (mode !== "detail") return; mode = "busy";
+  await fadeSwap(() => openCell(cellType));
+}
+$("back").onclick = backToCell;
+addEventListener("keydown", (e) => { if (e.code === "Escape") backToCell(); });
+
+// 고르기: 잘린 앞쪽(z<0)에 맞은 것은 건너뛴다
+function pickAt(x, y) {
+  const hits = scene.multiPick(x, y, (m) => m.isPickable && m.isEnabled() && m.isVisible && !!(m.metadata && (m.metadata.org || m.metadata.part)) || (m.parent && m.parent.metadata && m.parent.metadata.org)) || [];
+  let best = null;
+  for (const h of hits) { if (!h.hit) continue; const m = h.pickedMesh; if (m.metadata && m.metadata.clip && h.pickedPoint && h.pickedPoint.z < 0) continue; if (!best || h.distance < best.distance) best = h; }
+  return best;
+}
+const orgOf = (m) => { while (m) { if (m.metadata && m.metadata.org) return m.metadata.org; m = m.parent; } return null; };
+let hoverKey = null, lastMove = 0;
+canvas.addEventListener("pointermove", (e) => {
+  if (mode !== "cell" || e.buttons) return; const now = performance.now(); if (now - lastMove < 50) return; lastMove = now;
+  const r = canvas.getBoundingClientRect(), h = pickAt(e.clientX - r.left, e.clientY - r.top), key = h ? orgOf(h.pickedMesh) : null;
+  if (key !== hoverKey) { hl.removeAllMeshes(); hoverKey = key; if (key) for (const m of orgMeshes[key] || []) { try { hl.addMesh(m, C3.FromHexString(ORG[key].c)); } catch (x) { /* 선 메시 등 */ } } }
+  const tip = $("tip"); if (key) { tip.textContent = ORG[key].n; tip.style.left = e.clientX - r.left + 14 + "px"; tip.style.top = e.clientY - r.top + 10 + "px"; tip.style.opacity = 1; canvas.style.cursor = "pointer"; }
+  else { tip.style.opacity = 0; canvas.style.cursor = ""; }
+});
+scene.onPointerObservable.add((pi) => {
+  if (pi.type !== B.PointerEventTypes.POINTERTAP) return;
+  const h = pickAt(scene.pointerX, scene.pointerY); if (!h) return;
+  if (mode === "cell") { const key = orgOf(h.pickedMesh); if (key) openDetail(key, h.pickedPoint); }
+  else if (mode === "detail") { let m = h.pickedMesh, info = null; while (m && !info) { info = m.metadata && m.metadata.part; m = m.parent; } if (info && $("sel")) $("sel").innerHTML = info; }
+});
+engine.runRenderLoop(() => { const dt = Math.min(engine.getDeltaTime() / 1000, 0.05); stepCam(dt); scene.render(); placeTags(); });
+addEventListener("resize", () => engine.resize());
+const hp = location.hash.slice(1).split("/");
+openCell(hp[0] === "plant" ? "plant" : "animal");
+if (hp[1] && ORG[hp[1]]) setTimeout(() => openDetail(hp[1]), 300);
+</script>
+<script id="gallery-back">(function(){try{
+var emb=window.top!==window,K="fromGallery",q=new URLSearchParams(location.search),r=document.referrer||"";
+if(!emb&&(q.has("from")||/science-3d-gallery/.test(r))){try{sessionStorage.setItem(K,"1")}catch(e){}}
+var on=emb;if(!emb){try{on=sessionStorage.getItem(K)==="1"}catch(e){on=q.has("from")||/science-3d-gallery/.test(r)}}
+if(!on)return;
+var s=location.pathname.split("/").filter(Boolean)[0]||location.hostname.split(".")[0],a;
+function fs(){return document.fullscreenElement||document.webkitFullscreenElement||null}
+function place(){if(!a)return;var f=fs(),host=(f&&f.appendChild&&!/^(CANVAS|VIDEO|IMG)$/.test(f.tagName))?f:document.body;
+if(a.parentNode!==host)host.appendChild(a);a.style.display=(emb&&!f)?"none":"";}
+function add(){if(document.getElementById("galleryBackBtn"))return;a=document.createElement("a");a.id="galleryBackBtn";
+a.href="https://infgrp.github.io/science-3d-gallery/#"+s;a.textContent="← 복도로 나가기";
+a.style.cssText="position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483647;padding:9px 18px;border-radius:999px;font:700 14px 'Noto Sans KR',system-ui,sans-serif;color:#0a0d1c;background:#ffb35c;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.5);opacity:.92";
+a.addEventListener("click",function(e){var f=fs();
+if(emb){e.preventDefault();try{if(f)(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}
+try{parent.postMessage({type:"gallery-close-lab"},"*")}catch(x){}}
+else if(f){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}}});
+place();}
+document.addEventListener("fullscreenchange",place);document.addEventListener("webkitfullscreenchange",place);
+if(document.body)add();else document.addEventListener("DOMContentLoaded",add);
+}catch(e){}})();</script>
+</body>
+</html>
